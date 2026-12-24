@@ -1,7 +1,9 @@
 # neovide-dropterm
 
 `Ctrl+/` in Neovide slides an Alacritty popup up over it; `Ctrl+/` again hides it.
-The shell keeps running while hidden. KDE Plasma 6 on Wayland.
+Each project gets its own terminal, opened in the project's git root
+(or `LazyVim.root()` outside git).
+Shells keep running while hidden. KDE Plasma 6 on Wayland.
 
 ## Setup
 

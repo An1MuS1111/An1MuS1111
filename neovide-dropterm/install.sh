@@ -19,7 +19,7 @@ kwriteconfig6 --file kwinrc --group Plugins --key neovide-term-slideEnabled true
 rule() { kwriteconfig6 --file kwinrulesrc --group "$1" --key "$2" "$3"; }
 rule neovide-term Description "Neovide terminal popup"
 rule neovide-term wmclass neovide-term
-rule neovide-term wmclassmatch 1
+rule neovide-term wmclassmatch 2 # substring: the class ends in a project id
 for prop in skiptaskbar skipswitcher skippager; do
     rule neovide-term $prop true
     rule neovide-term ${prop}rule 2

@@ -25,9 +25,22 @@ if vim.g.neovide then
   vim.keymap.set(modes, "<C-->", function() zoom(1 / 1.1) end, { desc = "Zoom out (Neovide)" })
   vim.keymap.set(modes, "<C-0>", function() zoom(nil) end, { desc = "Reset zoom (Neovide)" })
 
-  -- Ctrl+/ toggles the Alacritty popup (replaces LazyVim's built-in terminal)
+  -- Ctrl+/ opens the project's Alacritty popup (replaces LazyVim's built-in terminal)
+  local function project_root()
+    local buf = vim.api.nvim_get_current_buf()
+    if vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) == "" then
+      -- Explorer, dashboard etc.: go by the most recently used file instead
+      local last = -1
+      for _, b in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
+        if b.name ~= "" and vim.bo[b.bufnr].buftype == "" and b.lastused > last then
+          last, buf = b.lastused, b.bufnr
+        end
+      end
+    end
+    return vim.fs.root(buf, ".git") or LazyVim.root({ buf = buf })
+  end
   local function toggle_term()
-    vim.system({ vim.fn.expand("~/.local/bin/neovide-term"), vim.fn.getcwd() }, { detach = true })
+    vim.system({ vim.fn.expand("~/.local/bin/neovide-term"), project_root() }, { detach = true })
   end
   vim.keymap.set(modes, "<C-/>", toggle_term, { desc = "Terminal popup (Neovide)" })
   vim.keymap.set(modes, "<C-_>", toggle_term, { desc = "which_key_ignore" })

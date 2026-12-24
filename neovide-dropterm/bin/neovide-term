@@ -1,15 +1,32 @@
 #!/bin/sh
-# Toggle the Alacritty popup over Neovide. Usage: neovide-term [directory]
-# The directory is only used when the popup is first opened.
-unit=neovide-term
+# Alacritty popups over Neovide, one per project.
+#   neovide-term <directory>   show that project's popup, opening it if needed
+#   neovide-term               hide the focused popup (bound to Ctrl+/ inside it)
 
-if systemctl --user --quiet is-active "$unit"; then
+if [ $# -eq 0 ]; then
     exec busctl --user --quiet call org.kde.kglobalaccel /component/kwin \
-        org.kde.kglobalaccel.Component invokeShortcut s "Toggle Neovide Terminal"
+        org.kde.kglobalaccel.Component invokeShortcut s "Hide Neovide Terminal"
 fi
 
-dir=${1:-$HOME}
+dir=$1
 [ -d "$dir" ] || dir=$HOME
+dir=$(cd "$dir" && pwd -P)
+# Names the systemd unit and the window class.
+id=neovide-term-$(printf %s "$dir" | cksum | cut -d' ' -f1)
+
+if systemctl --user --quiet is-active "$id"; then
+    # KWin shortcuts can't take arguments, so ask for this window with a
+    # one-line script that unloads itself afterwards.
+    script=${XDG_RUNTIME_DIR:?}/$id.js
+    cat > "$script" <<EOF
+workspace.stackingOrder.filter(w => w.resourceClass == "$id").forEach(w => { w.minimized = false; workspace.activeWindow = w; });
+callDBus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "unloadScript", "$id");
+EOF
+    n=$(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss "$script" "$id")
+    n=${n#i }
+    [ "$n" -ge 0 ] || exit 0 # an earlier press is still being handled
+    exec busctl --user --quiet call org.kde.KWin "/Scripting/Script$n" org.kde.kwin.Script run
+fi
 
 # Apps started from the menu often lack some of these directories in PATH.
 PATH=$PATH:/usr/local/bin:/usr/bin:$HOME/.local/bin:$HOME/.cargo/bin:/home/linuxbrew/.linuxbrew/bin
@@ -18,7 +35,7 @@ alacritty=$(command -v alacritty) || { echo "neovide-term: alacritty not found" 
 # Run from the user session, not as a child of Neovide: the shell gets a clean
 # environment and survives Neovide closing. KillMode=process leaves background
 # jobs (e.g. a tmux server) alone when the popup's shell exits.
-exec systemd-run --user --quiet --collect --unit="$unit" \
+exec systemd-run --user --quiet --collect --unit="$id" \
     -p KillMode=process --working-directory="$dir" \
-    "$alacritty" --class neovide-term \
+    "$alacritty" --class "$id" \
     --config-file "${XDG_CONFIG_HOME:-$HOME/.config}/alacritty/neovide-term.toml"
