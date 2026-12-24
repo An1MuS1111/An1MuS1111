@@ -1,0 +1,12 @@
+# Popup terminal for Neovide. Everything else comes from the normal config.
+[general]
+import = ["~/.config/alacritty/alacritty.toml"]
+
+[window]
+startup_mode = "Windowed"
+decorations = "None"
+
+[[keyboard.bindings]]
+key = "/"
+mods = "Control"
+command = { program = "@HOME@/.local/bin/neovide-term" }

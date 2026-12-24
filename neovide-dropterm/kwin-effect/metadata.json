@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Id": "neovide-term-slide",
+        "Name": "Neovide Terminal Slide",
+        "Description": "Slides the Neovide terminal popup in and out",
+        "Category": "Window Open/Close Animation",
+        "License": "MIT",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

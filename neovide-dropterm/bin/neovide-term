@@ -1,0 +1,24 @@
+#!/bin/sh
+# Toggle the Alacritty popup over Neovide. Usage: neovide-term [directory]
+# The directory is only used when the popup is first opened.
+unit=neovide-term
+
+if systemctl --user --quiet is-active "$unit"; then
+    exec busctl --user --quiet call org.kde.kglobalaccel /component/kwin \
+        org.kde.kglobalaccel.Component invokeShortcut s "Toggle Neovide Terminal"
+fi
+
+dir=${1:-$HOME}
+[ -d "$dir" ] || dir=$HOME
+
+# Apps started from the menu often lack some of these directories in PATH.
+PATH=$PATH:/usr/local/bin:/usr/bin:$HOME/.local/bin:$HOME/.cargo/bin:/home/linuxbrew/.linuxbrew/bin
+alacritty=$(command -v alacritty) || { echo "neovide-term: alacritty not found" >&2; exit 1; }
+
+# Run from the user session, not as a child of Neovide: the shell gets a clean
+# environment and survives Neovide closing. KillMode=process leaves background
+# jobs (e.g. a tmux server) alone when the popup's shell exits.
+exec systemd-run --user --quiet --collect --unit="$unit" \
+    -p KillMode=process --working-directory="$dir" \
+    "$alacritty" --class neovide-term \
+    --config-file "${XDG_CONFIG_HOME:-$HOME/.config}/alacritty/neovide-term.toml"

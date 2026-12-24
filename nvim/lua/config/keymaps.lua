@@ -24,6 +24,13 @@ if vim.g.neovide then
   vim.keymap.set(modes, "<C-+>", function() zoom(1.1) end, { desc = "Zoom in (Neovide)" })
   vim.keymap.set(modes, "<C-->", function() zoom(1 / 1.1) end, { desc = "Zoom out (Neovide)" })
   vim.keymap.set(modes, "<C-0>", function() zoom(nil) end, { desc = "Reset zoom (Neovide)" })
+
+  -- Ctrl+/ toggles the Alacritty popup (replaces LazyVim's built-in terminal)
+  local function toggle_term()
+    vim.system({ vim.fn.expand("~/.local/bin/neovide-term"), vim.fn.getcwd() }, { detach = true })
+  end
+  vim.keymap.set(modes, "<C-/>", toggle_term, { desc = "Terminal popup (Neovide)" })
+  vim.keymap.set(modes, "<C-_>", toggle_term, { desc = "which_key_ignore" })
 end
 
 -- if vim.fn.has("wsl") == 1 then
