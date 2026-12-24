@@ -7,7 +7,7 @@ const DURATION = 200; // ms, before the system-wide animation speed is applied
 const CURVE = QEasingCurve.OutQuad;
 const MARGIN = 4; // same as MARGIN in the KWin script
 
-function isPopup(w) { return w.windowClass.split(" ").some(c => c.startsWith("neovide-term")); }
+function isPopup(w) { return w.windowClass.split(" ").includes("neovide-dropterm"); }
 
 // How far below its resting place the popup is right now (0 = fully shown).
 function offsetNow(w) {

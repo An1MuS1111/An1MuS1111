@@ -3,13 +3,13 @@ const WIDTH = 0.8;
 const HEIGHT = 0.45;
 const MARGIN = 4;
 
+let popup = null;
 let editor = null; // most recently focused Neovide window
 
-// Each project has its own popup, with window class "neovide-term-<id>".
-function isPopup(w) { return String(w.resourceClass).startsWith("neovide-term"); }
+function isPopup(w) { return w.resourceClass == "neovide-dropterm"; }
 function isEditor(w) { return w.resourceClass == "neovide"; }
 
-function place(popup) {
+function place() {
     if (!editor) return;
     const e = editor.frameGeometry;
     const width = Math.round(e.width * WIDTH);
@@ -23,14 +23,19 @@ function place(popup) {
     };
 }
 
-function hide() {
-    const popup = workspace.activeWindow;
-    if (!popup || !isPopup(popup)) return;
-    popup.minimized = true;
-    // Minimizing already hands focus back to the editor. Only force it when
-    // that didn't happen: activating also raises the editor, which would
-    // cover the popup while it is still sliding out.
-    if (editor && !editor.minimized && !editor.active) workspace.activeWindow = editor;
+function toggle() {
+    if (!popup) return;
+    if (!popup.minimized && popup.active) {
+        popup.minimized = true;
+        // Minimizing already hands focus back to the editor. Only force it when
+        // that didn't happen: activating also raises the editor, which would
+        // cover the popup while it is still sliding out.
+        if (editor && !editor.minimized && !editor.active) workspace.activeWindow = editor;
+        return;
+    }
+    place();
+    popup.minimized = false;
+    workspace.activeWindow = popup;
 }
 
 // isNew is false for windows that were already open when the script loaded.
@@ -38,34 +43,25 @@ function added(w, isNew) {
     if (isEditor(w)) {
         if (!editor || w.active) editor = w;
     } else if (isPopup(w)) {
+        popup = w;
         w.noBorder = true;
-        w.minimizedChanged.connect(() => { if (!w.minimized) place(w); });
         if (isNew) {
-            place(w);
+            place();
             workspace.activeWindow = w;
         }
     }
 }
 
 workspace.windowAdded.connect(w => added(w, true));
-workspace.windowActivated.connect(w => {
-    if (!w) return;
-    if (isEditor(w)) {
-        editor = w;
-    } else if (isPopup(w)) {
-        // Only one project's popup is up at a time.
-        workspace.stackingOrder.forEach(o => {
-            if (o !== w && isPopup(o) && !o.minimized) o.minimized = true;
-        });
-    }
-});
+workspace.windowActivated.connect(w => { if (w && isEditor(w)) editor = w; });
 workspace.windowRemoved.connect(w => {
-    if (isPopup(w)) {
-        if (!w.minimized && editor && !editor.minimized) workspace.activeWindow = editor;
+    if (w === popup) {
+        popup = null;
+        if (editor && !editor.minimized) workspace.activeWindow = editor;
     } else if (w === editor) {
         editor = workspace.stackingOrder.filter(o => o !== w && isEditor(o)).pop() || null;
     }
 });
 workspace.stackingOrder.forEach(w => added(w, false));
 
-registerShortcut("Hide Neovide Terminal", "Hide Neovide Terminal", "", hide);
+registerShortcut("Toggle Neovide Terminal", "Toggle Neovide Terminal", "", toggle);

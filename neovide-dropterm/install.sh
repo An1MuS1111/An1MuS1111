@@ -18,8 +18,8 @@ kwriteconfig6 --file kwinrc --group Plugins --key neovide-term-slideEnabled true
 # which makes KWin's own minimize animation run on top of ours.
 rule() { kwriteconfig6 --file kwinrulesrc --group "$1" --key "$2" "$3"; }
 rule neovide-term Description "Neovide terminal popup"
-rule neovide-term wmclass neovide-term
-rule neovide-term wmclassmatch 2 # substring: the class ends in a project id
+rule neovide-term wmclass neovide-dropterm
+rule neovide-term wmclassmatch 1
 for prop in skiptaskbar skipswitcher skippager; do
     rule neovide-term $prop true
     rule neovide-term ${prop}rule 2

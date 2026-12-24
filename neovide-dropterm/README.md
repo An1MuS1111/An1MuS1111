@@ -1,13 +1,13 @@
 # neovide-dropterm
 
 `Ctrl+/` in Neovide slides an Alacritty popup up over it; `Ctrl+/` again hides it.
-Each project gets its own terminal, opened in the project's git root
-(or `LazyVim.root()` outside git).
-Shells keep running while hidden. KDE Plasma 6 on Wayland.
+Each project gets its own tmux session, started in the project's git root (or
+`LazyVim.root()` outside git) and named after that folder. Sessions keep running
+when the popup is hidden or closed. KDE Plasma 6 on Wayland.
 
 ## Setup
 
-Needs KDE Plasma 6 (Wayland), Alacritty, Neovide and Neovim. From the repo root:
+Needs KDE Plasma 6 (Wayland), Alacritty, tmux, Neovide and Neovim. From the repo root:
 
     make link                       # nvim (has the keymap), alacritty, tmux
     ./neovide-dropterm/install.sh   # also run this to update

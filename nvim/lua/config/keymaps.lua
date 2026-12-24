@@ -25,7 +25,7 @@ if vim.g.neovide then
   vim.keymap.set(modes, "<C-->", function() zoom(1 / 1.1) end, { desc = "Zoom out (Neovide)" })
   vim.keymap.set(modes, "<C-0>", function() zoom(nil) end, { desc = "Reset zoom (Neovide)" })
 
-  -- Ctrl+/ opens the project's Alacritty popup (replaces LazyVim's built-in terminal)
+  -- Ctrl+/ opens an Alacritty popup on the project's tmux session (replaces LazyVim's built-in terminal)
   local function project_root()
     local buf = vim.api.nvim_get_current_buf()
     if vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) == "" then
