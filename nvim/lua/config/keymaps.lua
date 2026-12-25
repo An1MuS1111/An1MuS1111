@@ -26,17 +26,41 @@ if vim.g.neovide then
   vim.keymap.set(modes, "<C-0>", function() zoom(nil) end, { desc = "Reset zoom (Neovide)" })
 
   -- Ctrl+/ opens an Alacritty popup on the project's tmux session (replaces LazyVim's built-in terminal)
-  local function project_root()
+  local function is_file(buf)
+    return vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) ~= ""
+  end
+  -- The current file or, from the explorer, dashboard etc., the last used one
+  local function current_file()
     local buf = vim.api.nvim_get_current_buf()
-    if vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) == "" then
-      -- Explorer, dashboard etc.: go by the most recently used file instead
-      local last = -1
-      for _, b in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
-        if b.name ~= "" and vim.bo[b.bufnr].buftype == "" and b.lastused > last then
-          last, buf = b.lastused, b.bufnr
-        end
+    if is_file(buf) then return buf end
+    local last, found = -1, nil
+    for _, b in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
+      if is_file(b.bufnr) and b.lastused > last then
+        last, found = b.lastused, b.bufnr
       end
     end
+    return found
+  end
+  -- After switching folder (project picker, :cd), that folder is the project
+  -- until another file is opened
+  local picked ---@type { dir: string, from: integer? }?
+  local group = vim.api.nvim_create_augroup("neovide_term_project", { clear = true })
+  vim.api.nvim_create_autocmd("DirChanged", {
+    group = group,
+    callback = function()
+      if vim.v.event.changed_window then return end -- only moved to another window or tab
+      picked = { dir = vim.fn.getcwd(), from = current_file() }
+    end,
+  })
+  vim.api.nvim_create_autocmd("BufEnter", {
+    group = group,
+    callback = function(ev)
+      if picked and is_file(ev.buf) and ev.buf ~= picked.from then picked = nil end
+    end,
+  })
+  local function project_root()
+    if picked then return vim.fs.root(picked.dir, ".git") or picked.dir end
+    local buf = current_file() or vim.api.nvim_get_current_buf()
     return vim.fs.root(buf, ".git") or LazyVim.root({ buf = buf })
   end
   local function toggle_term()
